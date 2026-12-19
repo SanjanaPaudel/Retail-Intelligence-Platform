@@ -27,6 +27,20 @@ processed_data = complete_oil_calendar(processed_data)
 
 featured_data = create_features(processed_data)
 
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+OUTPUT_PATH = (
+    PROJECT_ROOT / "data" / "processed" / "train_features.pkl"
+)
+
+OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+featured_data.to_pickle(OUTPUT_PATH)
+
+print("Saved dataset to:", OUTPUT_PATH)
+
 print("Final dataset shape:", featured_data.shape)
 
 print(
