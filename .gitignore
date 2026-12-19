@@ -22,3 +22,20 @@ Thumbs.db
 
 # Raw datasets
 data/raw/
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset files
+data/raw/
+data/processed/
+
+# Model files
+models/*.pkl
+models/test_forecasts.csv
