@@ -10,6 +10,7 @@ from src.api.schemas import (
 
 from src.models.forecasting import forecast_sales
 from src.features.inventory import recommend_inventory
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="Retail Intelligence API",
@@ -17,6 +18,13 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def home():
