@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import ForecastPage from "./ForecastPage";
 import InventoryPage from "./InventoryPage";
+import ModelInsightsPage from "./ModelInsightsPage";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -320,12 +321,7 @@ function App() {
           )}
 
           {activePage === "Model Insights" && (
-            <div className="bg-white rounded-xl border border-slate-200 p-8">
-              <h3 className="text-xl font-bold">Model Insights</h3>
-              <p className="text-slate-500 mt-2">
-                Model analysis and feature importance will be added here.
-              </p>
-            </div>
+            <ModelInsightsPage />
           )}
 
           {activePage === "Settings" && (
