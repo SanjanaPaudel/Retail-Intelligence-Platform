@@ -1,5 +1,8 @@
 from fastapi import FastAPI, HTTPException
+import io
+import pandas as pd
 
+from fastapi import UploadFile, File, HTTPException
 from src.api.schemas import (
     ForecastRequest,
     ForecastResponse,
@@ -108,3 +111,98 @@ def inventory_recommendation(request: InventoryRequest):
     )
 
     return InventoryResponse(**result)
+
+
+@app.post("/data-analysis/upload")
+async def analyze_uploaded_file(file: UploadFile = File(...)):
+    filename = file.filename.lower()
+
+    if not filename.endswith((".csv", ".xlsx", ".xls")):
+        raise HTTPException(
+            status_code=400,
+            detail="Only CSV and Excel files are supported."
+        )
+
+    try:
+        contents = await file.read()
+
+        if not contents:
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded file is empty."
+            )
+
+        if filename.endswith(".csv"):
+            df = pd.read_csv(io.BytesIO(contents))
+        else:
+            df = pd.read_excel(io.BytesIO(contents))
+
+        if df.empty:
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded dataset contains no rows."
+            )
+
+        columns = []
+
+        for column in df.columns:
+            columns.append({
+                "name": str(column),
+                "data_type": str(df[column].dtype),
+                "missing_values": int(df[column].isna().sum()),
+                "missing_percentage": round(
+                    float(df[column].isna().mean() * 100), 2
+                ),
+                "unique_values": int(df[column].nunique())
+            })
+
+        numeric_summary = {}
+
+        for column in df.select_dtypes(include="number").columns:
+            series = df[column].dropna()
+
+            if not series.empty:
+                numeric_summary[str(column)] = {
+                    "mean": round(float(series.mean()), 2),
+                    "median": round(float(series.median()), 2),
+                    "minimum": round(float(series.min()), 2),
+                    "maximum": round(float(series.max()), 2),
+                    "standard_deviation": round(float(series.std()), 2)
+                }
+
+        categorical_summary = {}
+
+        for column in df.select_dtypes(
+            include=["object", "category", "bool"]
+        ).columns:
+            categorical_summary[str(column)] = {
+                "top_values": {
+                    str(key): int(value)
+                    for key, value in df[column]
+                    .value_counts()
+                    .head(5)
+                    .items()
+                }
+            }
+
+        return {
+            "filename": file.filename,
+            "total_rows": int(df.shape[0]),
+            "total_columns": int(df.shape[1]),
+            "duplicate_rows": int(df.duplicated().sum()),
+            "columns": columns,
+            "numeric_summary": numeric_summary,
+            "categorical_summary": categorical_summary
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not analyze file: {str(error)}"
+        )
+
+    finally:
+        await file.close()
