@@ -170,20 +170,74 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
                     "standard_deviation": round(float(series.std()), 2)
                 }
 
+        # Detect date columns
+        date_summary = {}
+        date_columns = []
+
+        for column in df.select_dtypes(include=["object", "category"]).columns:
+            parsed_dates = pd.to_datetime(df[column], errors="coerce")
+
+            valid_dates = parsed_dates.notna().sum()
+            total_values = df[column].notna().sum()
+
+            if total_values > 0 and valid_dates / total_values >= 0.8:
+                date_columns.append(column)
+
+                date_summary[str(column)] = {
+                    "earliest_date": parsed_dates.min().strftime("%Y-%m-%d"),
+                    "latest_date": parsed_dates.max().strftime("%Y-%m-%d"),
+                    "unique_dates": int(parsed_dates.nunique()),
+                    "days_covered": int(
+                        (parsed_dates.max() - parsed_dates.min()).days + 1
+                    ),
+                }
+
+        # Categorical summary (excluding detected date columns)
         categorical_summary = {}
 
-        for column in df.select_dtypes(
-            include=["object", "category", "bool"]
-        ).columns:
-            categorical_summary[str(column)] = {
-                "top_values": {
-                    str(key): int(value)
-                    for key, value in df[column]
-                    .value_counts()
-                    .head(5)
-                    .items()
+        for column in df.select_dtypes(include=["object", "category", "bool"]).columns:
+            if column not in date_columns:
+                categorical_summary[str(column)] = {
+                    "top_values": {
+                        str(key): int(value)
+                        for key, value in df[column].value_counts().head(5).items()
+                    }
                 }
-            }
+
+        # Generate time-series data
+        time_series_data = {}
+
+        for date_column in date_columns:
+            parsed_dates = pd.to_datetime(df[date_column], errors="coerce")
+
+            numeric_columns = df.select_dtypes(include="number").columns
+
+            for numeric_column in numeric_columns:
+                trend_df = pd.DataFrame({
+                    "date": parsed_dates,
+                    "value": df[numeric_column]
+                })
+
+                trend_df = trend_df.dropna()
+
+                if trend_df.empty:
+                    continue
+
+                # Group values by date and calculate daily averages
+                trend_df = (
+                    trend_df.groupby("date")["value"]
+                    .mean()
+                    .reset_index()
+                    .sort_values("date")
+                )
+
+                time_series_data[numeric_column] = [
+                    {
+                        "date": row["date"].strftime("%Y-%m-%d"),
+                        "value": round(float(row["value"]), 2)
+                    }
+                    for _, row in trend_df.iterrows()
+                ]
 
         return {
             "filename": file.filename,
@@ -192,7 +246,10 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
             "duplicate_rows": int(df.duplicated().sum()),
             "columns": columns,
             "numeric_summary": numeric_summary,
-            "categorical_summary": categorical_summary
+            "date_summary": date_summary,
+            "time_series_data": time_series_data,
+            "categorical_summary": categorical_summary,
+            
         }
 
     except HTTPException:

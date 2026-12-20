@@ -6,6 +6,8 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -188,6 +190,53 @@ export default function DataAnalysisPage() {
       {/* Analysis results */}
       {result && (
         <div className="space-y-6">
+
+            {/* Date analysis */}
+            {Object.keys(result.date_summary || {}).length > 0 && (
+            <div className="rounded-xl bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-gray-800">
+                Date Analysis
+                </h2>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {Object.entries(result.date_summary).map(([column, summary]) => (
+                    <div
+                    key={column}
+                    className="rounded-lg border border-gray-100 bg-gray-50 p-4"
+                    >
+                    <p className="text-sm text-gray-500">
+                        {column} · Earliest Date
+                    </p>
+                    <p className="mt-2 font-semibold text-gray-800">
+                        {summary.earliest_date}
+                    </p>
+
+                    <p className="mt-4 text-sm text-gray-500">
+                        Latest Date
+                    </p>
+                    <p className="mt-1 font-semibold text-gray-800">
+                        {summary.latest_date}
+                    </p>
+
+                    <p className="mt-4 text-sm text-gray-500">
+                        Unique Dates
+                    </p>
+                    <p className="mt-1 font-semibold text-gray-800">
+                        {summary.unique_dates.toLocaleString()}
+                    </p>
+
+                    <p className="mt-4 text-sm text-gray-500">
+                        Days Covered
+                    </p>
+                    <p className="mt-1 font-semibold text-gray-800">
+                        {summary.days_covered.toLocaleString()}
+                    </p>
+                    </div>
+                ))}
+                </div>
+            </div>
+            )}
+
           {/* Dataset quality */}
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="text-lg font-semibold text-gray-800">
@@ -301,6 +350,44 @@ export default function DataAnalysisPage() {
               ))}
             </div>
           </div>
+
+        {/* Time-series analysis */}
+        {Object.keys(result.time_series_data || {}).map((column) => (
+        <div
+            key={column}
+            className="rounded-xl bg-white p-6 shadow-sm"
+        >
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">
+            Time-Series Analysis: {column}
+            </h2>
+
+            <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={result.time_series_data[column]}>
+                <CartesianGrid strokeDasharray="3 3" />
+
+                <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11 }}
+                    minTickGap={40}
+                />
+
+                <YAxis />
+
+                <Tooltip />
+
+                <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#2563eb"
+                    strokeWidth={2}
+                    dot={false}
+                />
+                </LineChart>
+            </ResponsiveContainer>
+            </div>
+        </div>
+        ))}
 
           {/* Missing values chart */}
           <div className="rounded-xl bg-white p-6 shadow-sm">
