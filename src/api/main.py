@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI, HTTPException
 
 from src.api.schemas import (
@@ -8,7 +7,7 @@ from src.api.schemas import (
     InventoryResponse,
 )
 
-from src.models.forecasting import forecast_sales
+from src.models.forecasting import forecast_sales, train
 from src.features.inventory import recommend_inventory
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -38,6 +37,38 @@ def health():
     return {
         "status": "healthy",
         "model": "XGBoost"
+    }
+
+
+@app.get("/dashboard/overview")
+def dashboard_overview():
+    # Calculate overall dataset statistics
+    total_sales = float(train["sales"].sum())
+
+    active_stores = int(train["store_nbr"].nunique())
+
+    product_families = int(train["family"].nunique())
+
+    # Calculate daily sales
+    daily_sales = (
+        train.groupby("date")["sales"]
+        .sum()
+        .reset_index()
+        .sort_values("date")
+        .tail(30)
+    )
+
+    daily_sales["date"] = (
+        daily_sales["date"].dt.strftime("%Y-%m-%d")
+    )
+
+    daily_sales["sales"] = daily_sales["sales"].round(2)
+
+    return {
+        "total_sales": round(total_sales, 2),
+        "active_stores": active_stores,
+        "product_families": product_families,
+        "daily_sales": daily_sales.to_dict(orient="records")
     }
 
 
