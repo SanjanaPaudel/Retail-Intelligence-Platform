@@ -170,6 +170,22 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
                     "standard_deviation": round(float(series.std()), 2)
                 }
 
+        # Generate correlation matrix
+        numeric_df = df.select_dtypes(include="number")
+
+        correlation_matrix = {}
+
+        if numeric_df.shape[1] >= 2:
+            correlation = numeric_df.corr()
+
+            correlation_matrix = {
+                column: {
+                    other_column: round(float(value), 3)
+                    for other_column, value in correlation[column].items()
+                }
+                for column in correlation.columns
+            }
+
         # Detect date columns
         date_summary = {}
         date_columns = []
@@ -249,6 +265,7 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
             "date_summary": date_summary,
             "time_series_data": time_series_data,
             "categorical_summary": categorical_summary,
+            "correlation_matrix": correlation_matrix,
             
         }
 
@@ -263,3 +280,25 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
 
     finally:
         await file.close()
+
+
+@app.get("/forecast/comparison")
+def get_forecast_comparison():
+    from pathlib import Path
+
+    file_path = (
+        Path(__file__).resolve().parents[2]
+        / "models"
+        / "forecast_comparison.csv"
+    )
+
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Forecast comparison file not found."
+        )
+
+    df = pd.read_csv(file_path)
+    df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
+
+    return df.to_dict(orient="records")

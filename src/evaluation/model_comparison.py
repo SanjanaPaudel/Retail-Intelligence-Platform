@@ -11,6 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_PATH = PROJECT_ROOT / "data" / "processed" / "train_features.pkl"
 OUTPUT_PATH = PROJECT_ROOT / "models" / "model_comparison.csv"
+PREDICTIONS_PATH = PROJECT_ROOT / "models" / "forecast_comparison.csv"
 
 FEATURE_COLUMNS = [
     "store_nbr", "family_encoded", "store_type_encoded",
@@ -82,6 +83,7 @@ def run_comparison():
     ]
 
     results = []
+    forecast_comparison = None
 
     for name, model in models:
         result = evaluate_model(
@@ -89,11 +91,27 @@ def run_comparison():
         )
         results.append(result)
 
+        if name == "XGBoost":
+            predictions = model.predict(X_val)
+
+            forecast_comparison = pd.DataFrame({
+                "date": validation_data["date"].values,
+                "actual_sales": y_val.values,
+                "predicted_sales": predictions
+            })
+
+            forecast_comparison = forecast_comparison.sort_values("date")
+
     results_df = pd.DataFrame(results)
     results_df = results_df.sort_values("RMSE")
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
     results_df.to_csv(OUTPUT_PATH, index=False)
+
+    if forecast_comparison is not None:
+        forecast_comparison.to_csv(PREDICTIONS_PATH, index=False)
+        print("\nSaved forecast comparison to:", PREDICTIONS_PATH)
 
     print("\nModel Comparison Results:")
     print(results_df.to_string(index=False))

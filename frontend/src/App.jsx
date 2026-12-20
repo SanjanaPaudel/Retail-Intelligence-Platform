@@ -4,6 +4,7 @@ import ForecastPage from "./ForecastPage";
 import InventoryPage from "./InventoryPage";
 import ModelInsightsPage from "./ModelInsightsPage";
 import DataAnalysisPage from "./DataAnalysisPage";
+
 import {
   LayoutDashboard,
   TrendingUp,
@@ -20,12 +21,15 @@ import {
 import {
   getHealth,
   getDashboardOverview,
+  getForecastComparison,
 } from "./services/api";
 
 import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -37,8 +41,11 @@ function App() {
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState("");
+  const [forecastComparison, setForecastComparison] = useState([]);
+  const [forecastError, setForecastError] = useState("");
   const [activePage, setActivePage] = useState("Overview");
 
+  // Check backend connection
   useEffect(() => {
     const checkBackend = async () => {
       try {
@@ -53,6 +60,7 @@ function App() {
     checkBackend();
   }, []);
 
+  // Fetch dashboard overview
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
@@ -69,6 +77,40 @@ function App() {
     fetchDashboardData();
   }, []);
 
+  // Fetch and aggregate forecast comparison
+  useEffect(() => {
+    const fetchForecastComparison = async () => {
+      try {
+        const data = await getForecastComparison();
+
+        const dailyData = Object.values(
+          data.reduce((acc, item) => {
+            if (!acc[item.date]) {
+              acc[item.date] = {
+                date: item.date,
+                actual_sales: 0,
+                predicted_sales: 0,
+              };
+            }
+
+            acc[item.date].actual_sales += item.actual_sales;
+            acc[item.date].predicted_sales += item.predicted_sales;
+
+            return acc;
+          }, {})
+        ).sort((a, b) => a.date.localeCompare(b.date));
+
+        setForecastComparison(dailyData);
+      } catch (error) {
+        console.error("Failed to load forecast comparison:", error);
+        setForecastError("Unable to load forecast comparison.");
+      }
+    };
+
+    fetchForecastComparison();
+  }, []);
+
+  // Sidebar navigation
   const navigation = [
     { name: "Overview", icon: LayoutDashboard },
     { name: "Sales Forecasting", icon: TrendingUp },
@@ -78,6 +120,7 @@ function App() {
     { name: "Settings", icon: Settings },
   ];
 
+  // Dashboard metric cards
   const metrics = [
     {
       title: "Total Sales",
@@ -90,8 +133,15 @@ function App() {
     },
     {
       title: "Forecasted Sales",
-      value: "—",
-      subtitle: "Model predictions",
+      value: forecastComparison.length > 0
+        ? forecastComparison.reduce(
+            (sum, item) => sum + item.predicted_sales,
+            0
+          ).toLocaleString(undefined, {
+            maximumFractionDigits: 0,
+          })
+        : "—",
+      subtitle: "Total predicted validation sales",
     },
     {
       title: "Active Stores",
@@ -105,6 +155,7 @@ function App() {
     },
   ];
 
+  // Main dashboard overview
   const renderOverview = () => (
     <>
       <div className="flex justify-between items-center mb-8">
@@ -124,6 +175,7 @@ function App() {
         </div>
       </div>
 
+      {/* Metric cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {metrics.map((metric) => (
           <div
@@ -145,6 +197,7 @@ function App() {
         ))}
       </div>
 
+      {/* Historical sales and model performance */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
         <div className="xl:col-span-2 bg-white border border-slate-200 rounded-xl p-6">
           <div className="flex justify-between items-center">
@@ -243,6 +296,63 @@ function App() {
           </div>
         </div>
       </div>
+
+      {/* Actual vs Predicted Sales chart */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 mt-6">
+        <h4 className="font-semibold">
+          Actual vs Predicted Sales
+        </h4>
+
+        <p className="text-sm text-slate-500 mt-1">
+          XGBoost model performance over the validation period
+        </p>
+
+        <div className="h-80 mt-6">
+          {forecastError ? (
+            <p className="text-red-500 text-sm">
+              {forecastError}
+            </p>
+          ) : forecastComparison.length === 0 ? (
+            <p className="text-slate-400 text-center pt-20">
+              Loading forecast comparison...
+            </p>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={forecastComparison}>
+                <CartesianGrid strokeDasharray="3 3" />
+
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={(date) => date.slice(5)}
+                  tick={{ fontSize: 11 }}
+                />
+
+                <YAxis tick={{ fontSize: 11 }} />
+
+                <Tooltip />
+
+                <Line
+                  type="monotone"
+                  dataKey="actual_sales"
+                  name="Actual Sales"
+                  stroke="#2563eb"
+                  dot={false}
+                  strokeWidth={2}
+                />
+
+                <Line
+                  type="monotone"
+                  dataKey="predicted_sales"
+                  name="Predicted Sales"
+                  stroke="#f59e0b"
+                  dot={false}
+                  strokeWidth={2}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
     </>
   );
 
@@ -327,8 +437,10 @@ function App() {
             <ModelInsightsPage />
           )}
 
-          {activePage === "Data Analysis" && <DataAnalysisPage />}
-          
+          {activePage === "Data Analysis" && (
+            <DataAnalysisPage />
+          )}
+
           {activePage === "Settings" && (
             <div className="bg-white rounded-xl border border-slate-200 p-8">
               <h3 className="text-xl font-bold">Settings</h3>

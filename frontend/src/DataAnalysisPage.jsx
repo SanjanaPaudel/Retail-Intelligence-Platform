@@ -38,6 +38,11 @@ export default function DataAnalysisPage() {
       )
     : [];
 
+    // Prepare correlation matrix data
+    const correlationColumns = Object.keys(
+    result?.correlation_matrix || {}
+    );
+
   // Prepare missing values chart data
   const missingData = result
     ? result.columns.map((column) => ({
@@ -388,6 +393,66 @@ export default function DataAnalysisPage() {
             </div>
         </div>
         ))}
+
+        {/* Correlation Analysis */}
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <h2 className="mb-2 text-lg font-semibold text-gray-800">
+            Correlation Analysis
+        </h2>
+
+        <p className="mb-5 text-sm text-gray-500">
+            Understand the relationships between numerical variables.
+        </p>
+
+        {correlationColumns.length >= 2 ? (
+            <div className="overflow-x-auto">
+            <table className="w-full text-center text-sm">
+                <thead>
+                <tr>
+                    <th className="p-3"></th>
+                    {correlationColumns.map((column) => (
+                    <th key={column} className="p-3 font-semibold">
+                        {column}
+                    </th>
+                    ))}
+                </tr>
+                </thead>
+
+                <tbody>
+                {correlationColumns.map((row) => (
+                    <tr key={row}>
+                    <td className="p-3 text-left font-semibold">
+                        {row}
+                    </td>
+
+                    {correlationColumns.map((column) => {
+                        const value =
+                        result.correlation_matrix[row][column];
+
+                        return (
+                        <td
+                            key={column}
+                            className="p-3 font-medium"
+                            style={{
+                            backgroundColor: `rgba(37, 99, 235, ${Math.abs(value)})`,
+                            color: Math.abs(value) > 0.55 ? "white" : "#1f2937",
+                            }}
+                        >
+                            {value.toFixed(2)}
+                        </td>
+                        );
+                    })}
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+            </div>
+        ) : (
+            <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+            Correlation analysis requires at least two numeric columns.
+            </p>
+        )}
+        </div>
 
           {/* Missing values chart */}
           <div className="rounded-xl bg-white p-6 shadow-sm">
