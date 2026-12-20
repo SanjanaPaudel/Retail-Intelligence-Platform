@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import ForecastPage from "./ForecastPage";
-
+import InventoryPage from "./InventoryPage";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -316,12 +316,7 @@ function App() {
           )}
 
           {activePage === "Inventory Planning" && (
-            <div className="bg-white rounded-xl border border-slate-200 p-8">
-              <h3 className="text-xl font-bold">Inventory Planning</h3>
-              <p className="text-slate-500 mt-2">
-                Inventory recommendations will be added here.
-              </p>
-            </div>
+            <InventoryPage />
           )}
 
           {activePage === "Model Insights" && (
