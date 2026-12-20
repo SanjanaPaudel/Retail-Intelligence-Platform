@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { uploadDataset } from "./services/api";
 import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import {
   Upload,
   FileSpreadsheet,
   Database,
@@ -12,6 +21,16 @@ export default function DataAnalysisPage() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const chartData = result
+  ? Object.entries(result.numeric_summary).flatMap(([name, stats]) =>
+      Object.entries(stats).map(([key, value]) => ({
+        column: name,
+        metric: key.replaceAll("_", " "),
+        value: value,
+      }))
+    )
+  : [];
 
   const handleUpload = async () => {
     if (!file) {
@@ -156,6 +175,33 @@ export default function DataAnalysisPage() {
               <h2 className="mb-4 text-lg font-semibold">
                 Numeric Summary
               </h2>
+
+            {chartData.length > 0 && (
+            <div className="mb-8">
+                <h3 className="mb-3 text-sm font-medium text-gray-600">
+                Numeric Statistics Visualization
+                </h3>
+
+                <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                        dataKey="metric"
+                        tick={{ fontSize: 12 }}
+                    />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar
+                        dataKey="value"
+                        fill="#2563eb"
+                        radius={[5, 5, 0, 0]}
+                    />
+                    </BarChart>
+                </ResponsiveContainer>
+                </div>
+            </div>
+            )}
 
               {Object.entries(result.numeric_summary).map(([name, stats]) => (
                 <div key={name} className="mb-5 border-b pb-4">
