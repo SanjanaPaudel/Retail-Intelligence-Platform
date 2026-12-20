@@ -32,6 +32,55 @@ export default function DataAnalysisPage() {
     )
   : [];
 
+  const missingData = result
+  ? result.columns.map((column) => ({
+      name: column.name,
+      missing: column.missing_values,
+    }))
+  : [];
+
+  const totalCells = result
+   ? result.total_rows * result.total_columns
+   : 0;
+
+  const missingCells = result
+   ? result.columns.reduce(
+    (total, column) => total + column.missing_values,
+    0
+    )
+   : 0;
+
+  const dataQuality = totalCells > 0
+    ? ((totalCells - missingCells) / totalCells) * 100
+    : 0;
+
+    const insights = result
+    ? [
+        {
+            title: "Dataset Size",
+            description: `Your dataset contains ${result.total_rows.toLocaleString()} rows and ${result.total_columns} columns.`,
+        },
+        {
+            title: "Duplicate Records",
+            description:
+            result.duplicate_rows === 0
+                ? "No duplicate rows were found."
+                : `${result.duplicate_rows} duplicate rows were found.`,
+        },
+        {
+            title: "Missing Values",
+            description:
+            missingCells === 0
+                ? "Your dataset has no missing values."
+                : `Your dataset contains ${missingCells} missing cells.`,
+        },
+        {
+            title: "Data Completeness",
+            description: `${dataQuality.toFixed(2)}% of your dataset is complete.`,
+        },
+        ]
+    : [];
+
   const handleUpload = async () => {
     if (!file) {
       setError("Please select a CSV or Excel file.");
@@ -123,6 +172,35 @@ export default function DataAnalysisPage() {
 
       {result && (
         <div className="space-y-6">
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-gray-800">
+            Dataset Quality
+        </h2>
+
+        <div className="mt-4 flex items-center justify-between">
+            <span className="text-sm text-gray-500">
+            Data Completeness
+            </span>
+
+            <span className="text-2xl font-bold text-blue-600">
+            {dataQuality.toFixed(2)}%
+            </span>
+        </div>
+
+        <div className="mt-3 h-3 w-full rounded-full bg-gray-200">
+            <div
+            className="h-3 rounded-full bg-blue-600"
+            style={{ width: `${dataQuality}%` }}
+            />
+        </div>
+
+        <p className="mt-3 text-sm text-gray-500">
+            {missingCells.toLocaleString()} missing cells out of{" "}
+            {totalCells.toLocaleString()} total cells.
+        </p>
+        </div>
+        
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               ["Total Rows", result.total_rows],
@@ -169,6 +247,28 @@ export default function DataAnalysisPage() {
               </table>
             </div>
           </div>
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold">
+            Missing Values Analysis
+        </h2>
+
+        <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={missingData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Bar
+                dataKey="missing"
+                fill="#ef4444"
+                radius={[5, 5, 0, 0]}
+                />
+            </BarChart>
+            </ResponsiveContainer>
+        </div>
+        </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-xl bg-white p-6 shadow-sm">
