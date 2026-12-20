@@ -1,0 +1,203 @@
+import { useState } from "react";
+import api from "./services/api";
+import {
+  Upload,
+  FileSpreadsheet,
+  Database,
+  AlertCircle,
+} from "lucide-react";
+
+export default function DataAnalysisPage() {
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleUpload = async () => {
+    if (!file) {
+      setError("Please select a CSV or Excel file.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      setLoading(true);
+      setError("");
+      setResult(null);
+
+      const response = await api.post(
+        "/data-analysis/upload",
+        formData
+      );
+
+      setResult(response.data);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || "Unable to analyze the file."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-800">
+          Data Analysis
+        </h1>
+        <p className="mt-1 text-gray-500">
+          Upload your dataset and automatically explore its structure.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+        <FileSpreadsheet size={42} className="mx-auto text-blue-600" />
+
+        <h2 className="mt-4 text-lg font-semibold text-gray-800">
+          Upload your dataset
+        </h2>
+
+        <p className="mt-2 text-sm text-gray-500">
+          Supported formats: CSV and Excel
+        </p>
+
+        <input
+          type="file"
+          accept=".csv,.xlsx,.xls"
+          onChange={(e) => {
+            setFile(e.target.files[0]);
+            setResult(null);
+            setError("");
+          }}
+          className="mx-auto mt-5 block max-w-full text-sm"
+        />
+
+        {file && (
+          <p className="mt-3 text-sm text-gray-600">
+            Selected: {file.name}
+          </p>
+        )}
+
+        <button
+          onClick={handleUpload}
+          disabled={loading}
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          <Upload size={18} />
+          {loading ? "Analyzing..." : "Analyze Dataset"}
+        </button>
+
+        {error && (
+          <p className="mt-4 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+      </div>
+
+      {result && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[
+              ["Total Rows", result.total_rows],
+              ["Total Columns", result.total_columns],
+              ["Duplicate Rows", result.duplicate_rows],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-white p-5 shadow-sm">
+                <p className="text-sm text-gray-500">{label}</p>
+                <p className="mt-2 text-2xl font-bold text-gray-800">
+                  {value.toLocaleString()}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
+              <Database size={20} />
+              Column Overview
+            </h2>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 text-gray-600">
+                  <tr>
+                    <th className="p-3">Column</th>
+                    <th className="p-3">Data Type</th>
+                    <th className="p-3">Missing Values</th>
+                    <th className="p-3">Missing %</th>
+                    <th className="p-3">Unique Values</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.columns.map((column) => (
+                    <tr key={column.name} className="border-b">
+                      <td className="p-3 font-medium">{column.name}</td>
+                      <td className="p-3">{column.data_type}</td>
+                      <td className="p-3">{column.missing_values}</td>
+                      <td className="p-3">{column.missing_percentage}%</td>
+                      <td className="p-3">{column.unique_values}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="rounded-xl bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-lg font-semibold">
+                Numeric Summary
+              </h2>
+
+              {Object.entries(result.numeric_summary).map(([name, stats]) => (
+                <div key={name} className="mb-5 border-b pb-4">
+                  <h3 className="mb-2 font-medium text-gray-800">{name}</h3>
+                  <div className="grid grid-cols-2 gap-2 text-sm text-gray-600">
+                    {Object.entries(stats).map(([key, value]) => (
+                      <p key={key}>
+                        <span className="capitalize">{key.replaceAll("_", " ")}:</span>{" "}
+                        <strong>{value.toLocaleString()}</strong>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              {Object.keys(result.numeric_summary).length === 0 && (
+                <p className="text-sm text-gray-500">
+                  No numeric columns found.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-lg font-semibold">
+                Categorical Summary
+              </h2>
+
+              {Object.entries(result.categorical_summary).map(([name, summary]) => (
+                <div key={name} className="mb-5 border-b pb-4">
+                  <h3 className="mb-2 font-medium text-gray-800">{name}</h3>
+                  {Object.entries(summary.top_values).map(([value, count]) => (
+                    <p key={value} className="text-sm text-gray-600">
+                      {value}: <strong>{count}</strong>
+                    </p>
+                  ))}
+                </div>
+              ))}
+
+              {Object.keys(result.categorical_summary).length === 0 && (
+                <p className="text-sm text-gray-500">
+                  No categorical columns found.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
