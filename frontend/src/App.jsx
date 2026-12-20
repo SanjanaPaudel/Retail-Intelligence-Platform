@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import ForecastPage from "./ForecastPage";
 import InventoryPage from "./InventoryPage";
 import ModelInsightsPage from "./ModelInsightsPage";
+import DataAnalysisPage from "./DataAnalysisPage";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -13,6 +14,7 @@ import {
   Bell,
   CalendarDays,
   ArrowUpRight,
+  Database,
 } from "lucide-react";
 
 import {
@@ -72,6 +74,7 @@ function App() {
     { name: "Sales Forecasting", icon: TrendingUp },
     { name: "Inventory Planning", icon: Package },
     { name: "Model Insights", icon: BrainCircuit },
+    { name: "Data Analysis", icon: Database },
     { name: "Settings", icon: Settings },
   ];
 
@@ -324,6 +327,8 @@ function App() {
             <ModelInsightsPage />
           )}
 
+          {activePage === "Data Analysis" && <DataAnalysisPage />}
+          
           {activePage === "Settings" && (
             <div className="bg-white rounded-xl border border-slate-200 p-8">
               <h3 className="text-xl font-bold">Settings</h3>

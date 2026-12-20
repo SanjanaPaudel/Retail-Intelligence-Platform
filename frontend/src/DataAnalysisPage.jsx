@@ -1,5 +1,5 @@
 import { useState } from "react";
-import api from "./services/api";
+import { uploadDataset } from "./services/api";
 import {
   Upload,
   FileSpreadsheet,
@@ -27,16 +27,21 @@ export default function DataAnalysisPage() {
       setError("");
       setResult(null);
 
-      const response = await api.post(
-        "/data-analysis/upload",
-        formData
-      );
+      const data = await uploadDataset(formData);
 
-      setResult(response.data);
+      setResult(data);
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "Unable to analyze the file."
-      );
+    console.error("Upload error:", err);
+
+    const detail = err.response?.data?.detail;
+
+    if (Array.isArray(detail)) {
+        setError(detail.map((item) => item.msg).join(", "));
+    } else if (typeof detail === "string") {
+        setError(detail);
+    } else {
+        setError(err.message || "Unknown upload error");
+    }
     } finally {
       setLoading(false);
     }
