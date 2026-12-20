@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { uploadDataset } from "./services/api";
+
 import {
   ResponsiveContainer,
   BarChart,
@@ -9,11 +11,11 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
+
 import {
   Upload,
   FileSpreadsheet,
   Database,
-  AlertCircle,
 } from "lucide-react";
 
 export default function DataAnalysisPage() {
@@ -22,65 +24,72 @@ export default function DataAnalysisPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Prepare numeric chart data
   const chartData = result
-  ? Object.entries(result.numeric_summary).flatMap(([name, stats]) =>
-      Object.entries(stats).map(([key, value]) => ({
-        column: name,
-        metric: key.replaceAll("_", " "),
-        value: value,
-      }))
-    )
-  : [];
-
-  const missingData = result
-  ? result.columns.map((column) => ({
-      name: column.name,
-      missing: column.missing_values,
-    }))
-  : [];
-
-  const totalCells = result
-   ? result.total_rows * result.total_columns
-   : 0;
-
-  const missingCells = result
-   ? result.columns.reduce(
-    (total, column) => total + column.missing_values,
-    0
-    )
-   : 0;
-
-  const dataQuality = totalCells > 0
-    ? ((totalCells - missingCells) / totalCells) * 100
-    : 0;
-
-    const insights = result
-    ? [
-        {
-            title: "Dataset Size",
-            description: `Your dataset contains ${result.total_rows.toLocaleString()} rows and ${result.total_columns} columns.`,
-        },
-        {
-            title: "Duplicate Records",
-            description:
-            result.duplicate_rows === 0
-                ? "No duplicate rows were found."
-                : `${result.duplicate_rows} duplicate rows were found.`,
-        },
-        {
-            title: "Missing Values",
-            description:
-            missingCells === 0
-                ? "Your dataset has no missing values."
-                : `Your dataset contains ${missingCells} missing cells.`,
-        },
-        {
-            title: "Data Completeness",
-            description: `${dataQuality.toFixed(2)}% of your dataset is complete.`,
-        },
-        ]
+    ? Object.entries(result.numeric_summary).flatMap(
+        ([name, stats]) =>
+          Object.entries(stats).map(([key, value]) => ({
+            column: name,
+            metric: key.replaceAll("_", " "),
+            value: value,
+          }))
+      )
     : [];
 
+  // Prepare missing values chart data
+  const missingData = result
+    ? result.columns.map((column) => ({
+        name: column.name,
+        missing: column.missing_values,
+      }))
+    : [];
+
+  // Calculate dataset quality
+  const totalCells = result
+    ? result.total_rows * result.total_columns
+    : 0;
+
+  const missingCells = result
+    ? result.columns.reduce(
+        (total, column) => total + column.missing_values,
+        0
+      )
+    : 0;
+
+  const dataQuality =
+    totalCells > 0
+      ? ((totalCells - missingCells) / totalCells) * 100
+      : 0;
+
+  // Generate automatic dataset insights
+  const insights = result
+    ? [
+        {
+          title: "Dataset Size",
+          description: `Your dataset contains ${result.total_rows.toLocaleString()} rows and ${result.total_columns} columns.`,
+        },
+        {
+          title: "Duplicate Records",
+          description:
+            result.duplicate_rows === 0
+              ? "No duplicate rows were found."
+              : `${result.duplicate_rows} duplicate rows were found.`,
+        },
+        {
+          title: "Missing Values",
+          description:
+            missingCells === 0
+              ? "Your dataset has no missing values."
+              : `Your dataset contains ${missingCells} missing cells.`,
+        },
+        {
+          title: "Data Completeness",
+          description: `${dataQuality.toFixed(2)}% of your dataset is complete.`,
+        },
+      ]
+    : [];
+
+  // Upload and analyze dataset
   const handleUpload = async () => {
     if (!file) {
       setError("Please select a CSV or Excel file.");
@@ -99,17 +108,17 @@ export default function DataAnalysisPage() {
 
       setResult(data);
     } catch (err) {
-    console.error("Upload error:", err);
+      console.error("Upload error:", err);
 
-    const detail = err.response?.data?.detail;
+      const detail = err.response?.data?.detail;
 
-    if (Array.isArray(detail)) {
+      if (Array.isArray(detail)) {
         setError(detail.map((item) => item.msg).join(", "));
-    } else if (typeof detail === "string") {
+      } else if (typeof detail === "string") {
         setError(detail);
-    } else {
+      } else {
         setError(err.message || "Unknown upload error");
-    }
+      }
     } finally {
       setLoading(false);
     }
@@ -117,17 +126,23 @@ export default function DataAnalysisPage() {
 
   return (
     <div className="space-y-6">
+      {/* Page heading */}
       <div>
         <h1 className="text-2xl font-bold text-gray-800">
           Data Analysis
         </h1>
+
         <p className="mt-1 text-gray-500">
           Upload your dataset and automatically explore its structure.
         </p>
       </div>
 
+      {/* Dataset upload */}
       <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
-        <FileSpreadsheet size={42} className="mx-auto text-blue-600" />
+        <FileSpreadsheet
+          size={42}
+          className="mx-auto text-blue-600"
+        />
 
         <h2 className="mt-4 text-lg font-semibold text-gray-800">
           Upload your dataset
@@ -170,45 +185,51 @@ export default function DataAnalysisPage() {
         )}
       </div>
 
+      {/* Analysis results */}
       {result && (
         <div className="space-y-6">
+          {/* Dataset quality */}
+          <div className="rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Dataset Quality
+            </h2>
 
-        <div className="rounded-xl bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-gray-800">
-            Dataset Quality
-        </h2>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-sm text-gray-500">
+                Data Completeness
+              </span>
 
-        <div className="mt-4 flex items-center justify-between">
-            <span className="text-sm text-gray-500">
-            Data Completeness
-            </span>
+              <span className="text-2xl font-bold text-blue-600">
+                {dataQuality.toFixed(2)}%
+              </span>
+            </div>
 
-            <span className="text-2xl font-bold text-blue-600">
-            {dataQuality.toFixed(2)}%
-            </span>
-        </div>
+            <div className="mt-3 h-3 w-full rounded-full bg-gray-200">
+              <div
+                className="h-3 rounded-full bg-blue-600"
+                style={{ width: `${dataQuality}%` }}
+              />
+            </div>
 
-        <div className="mt-3 h-3 w-full rounded-full bg-gray-200">
-            <div
-            className="h-3 rounded-full bg-blue-600"
-            style={{ width: `${dataQuality}%` }}
-            />
-        </div>
+            <p className="mt-3 text-sm text-gray-500">
+              {missingCells.toLocaleString()} missing cells out of{" "}
+              {totalCells.toLocaleString()} total cells.
+            </p>
+          </div>
 
-        <p className="mt-3 text-sm text-gray-500">
-            {missingCells.toLocaleString()} missing cells out of{" "}
-            {totalCells.toLocaleString()} total cells.
-        </p>
-        </div>
-        
+          {/* Dataset overview cards */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               ["Total Rows", result.total_rows],
               ["Total Columns", result.total_columns],
               ["Duplicate Rows", result.duplicate_rows],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-white p-5 shadow-sm">
+              <div
+                key={label}
+                className="rounded-xl bg-white p-5 shadow-sm"
+              >
                 <p className="text-sm text-gray-500">{label}</p>
+
                 <p className="mt-2 text-2xl font-bold text-gray-800">
                   {value.toLocaleString()}
                 </p>
@@ -216,6 +237,7 @@ export default function DataAnalysisPage() {
             ))}
           </div>
 
+          {/* Column overview */}
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
               <Database size={20} />
@@ -233,13 +255,21 @@ export default function DataAnalysisPage() {
                     <th className="p-3">Unique Values</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {result.columns.map((column) => (
-                    <tr key={column.name} className="border-b">
-                      <td className="p-3 font-medium">{column.name}</td>
+                    <tr
+                      key={column.name}
+                      className="border-b"
+                    >
+                      <td className="p-3 font-medium">
+                        {column.name}
+                      </td>
                       <td className="p-3">{column.data_type}</td>
                       <td className="p-3">{column.missing_values}</td>
-                      <td className="p-3">{column.missing_percentage}%</td>
+                      <td className="p-3">
+                        {column.missing_percentage}%
+                      </td>
                       <td className="p-3">{column.unique_values}</td>
                     </tr>
                   ))}
@@ -248,74 +278,118 @@ export default function DataAnalysisPage() {
             </div>
           </div>
 
-        <div className="rounded-xl bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">
-            Missing Values Analysis
-        </h2>
+          {/* Automated insights */}
+          <div className="rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-lg font-semibold text-gray-800">
+              Automated Dataset Insights
+            </h2>
 
-        <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={missingData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar
-                dataKey="missing"
-                fill="#ef4444"
-                radius={[5, 5, 0, 0]}
-                />
-            </BarChart>
-            </ResponsiveContainer>
-        </div>
-        </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {insights.map((insight) => (
+                <div
+                  key={insight.title}
+                  className="rounded-lg border border-gray-100 bg-gray-50 p-4"
+                >
+                  <h3 className="font-semibold text-gray-800">
+                    {insight.title}
+                  </h3>
 
+                  <p className="mt-2 text-sm text-gray-600">
+                    {insight.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Missing values chart */}
+          <div className="rounded-xl bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-lg font-semibold">
+              Missing Values Analysis
+            </h2>
+
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={missingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip />
+
+                  <Bar
+                    dataKey="missing"
+                    fill="#ef4444"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Numeric and categorical summaries */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Numeric summary */}
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-semibold">
                 Numeric Summary
               </h2>
 
-            {chartData.length > 0 && (
-            <div className="mb-8">
-                <h3 className="mb-3 text-sm font-medium text-gray-600">
-                Numeric Statistics Visualization
-                </h3>
+              {chartData.length > 0 && (
+                <div className="mb-8">
+                  <h3 className="mb-3 text-sm font-medium text-gray-600">
+                    Numeric Statistics Visualization
+                  </h3>
 
-                <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis
-                        dataKey="metric"
-                        tick={{ fontSize: 12 }}
-                    />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar
-                        dataKey="value"
-                        fill="#2563eb"
-                        radius={[5, 5, 0, 0]}
-                    />
-                    </BarChart>
-                </ResponsiveContainer>
-                </div>
-            </div>
-            )}
+                  <div className="h-72 w-full">
+                    <ResponsiveContainer
+                      width="100%"
+                      height="100%"
+                    >
+                      <BarChart data={chartData}>
+                        <CartesianGrid strokeDasharray="3 3" />
 
-              {Object.entries(result.numeric_summary).map(([name, stats]) => (
-                <div key={name} className="mb-5 border-b pb-4">
-                  <h3 className="mb-2 font-medium text-gray-800">{name}</h3>
-                  <div className="grid grid-cols-2 gap-2 text-sm text-gray-600">
-                    {Object.entries(stats).map(([key, value]) => (
-                      <p key={key}>
-                        <span className="capitalize">{key.replaceAll("_", " ")}:</span>{" "}
-                        <strong>{value.toLocaleString()}</strong>
-                      </p>
-                    ))}
+                        <XAxis
+                          dataKey="metric"
+                          tick={{ fontSize: 12 }}
+                        />
+
+                        <YAxis />
+                        <Tooltip />
+
+                        <Bar
+                          dataKey="value"
+                          fill="#2563eb"
+                          radius={[5, 5, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
                 </div>
-              ))}
+              )}
+
+              {Object.entries(result.numeric_summary).map(
+                ([name, stats]) => (
+                  <div
+                    key={name}
+                    className="mb-5 border-b pb-4"
+                  >
+                    <h3 className="mb-2 font-medium text-gray-800">
+                      {name}
+                    </h3>
+
+                    <div className="grid grid-cols-2 gap-2 text-sm text-gray-600">
+                      {Object.entries(stats).map(([key, value]) => (
+                        <p key={key}>
+                          <span className="capitalize">
+                            {key.replaceAll("_", " ")}:
+                          </span>{" "}
+                          <strong>{value.toLocaleString()}</strong>
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )
+              )}
 
               {Object.keys(result.numeric_summary).length === 0 && (
                 <p className="text-sm text-gray-500">
@@ -324,21 +398,35 @@ export default function DataAnalysisPage() {
               )}
             </div>
 
+            {/* Categorical summary */}
             <div className="rounded-xl bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-semibold">
                 Categorical Summary
               </h2>
 
-              {Object.entries(result.categorical_summary).map(([name, summary]) => (
-                <div key={name} className="mb-5 border-b pb-4">
-                  <h3 className="mb-2 font-medium text-gray-800">{name}</h3>
-                  {Object.entries(summary.top_values).map(([value, count]) => (
-                    <p key={value} className="text-sm text-gray-600">
-                      {value}: <strong>{count}</strong>
-                    </p>
-                  ))}
-                </div>
-              ))}
+              {Object.entries(result.categorical_summary).map(
+                ([name, summary]) => (
+                  <div
+                    key={name}
+                    className="mb-5 border-b pb-4"
+                  >
+                    <h3 className="mb-2 font-medium text-gray-800">
+                      {name}
+                    </h3>
+
+                    {Object.entries(summary.top_values).map(
+                      ([value, count]) => (
+                        <p
+                          key={value}
+                          className="text-sm text-gray-600"
+                        >
+                          {value}: <strong>{count}</strong>
+                        </p>
+                      )
+                    )}
+                  </div>
+                )
+              )}
 
               {Object.keys(result.categorical_summary).length === 0 && (
                 <p className="text-sm text-gray-500">
