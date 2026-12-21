@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000",
+  baseURL: "https://retail-intelligence-platform-t5gc.onrender.com",
 });
 
 export const getHealth = async () => {
@@ -21,11 +21,7 @@ export const recommendInventory = async (data) => {
 };
 
 export const uploadDataset = async (formData) => {
-  const response = await api.post(
-    "/data-analysis/upload",
-    formData
-  );
-
+  const response = await api.post("/data-analysis/upload", formData);
   return response.data;
 };
 
