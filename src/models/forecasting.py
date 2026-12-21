@@ -8,7 +8,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 MODEL_PATH = PROJECT_ROOT / "models" / "xgboost_sales_model.pkl"
-DATA_PATH = PROJECT_ROOT / "data" / "processed" / "train_features.pkl"
+DATA_PATH = PROJECT_ROOT / "data" / "processed" / "forecast_history.pkl"
 
 model = joblib.load(MODEL_PATH)
 train = pd.read_pickle(DATA_PATH)
