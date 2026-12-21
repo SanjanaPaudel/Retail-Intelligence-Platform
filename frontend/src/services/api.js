@@ -40,3 +40,8 @@ export const getForecastComparison = async () => {
   const response = await api.get("/forecast/comparison");
   return response.data;
 };
+
+export const getForecastMetrics = async () => {
+  const response = await api.get("/forecast/metrics");
+  return response.data;
+};

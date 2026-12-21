@@ -22,6 +22,7 @@ import {
   getHealth,
   getDashboardOverview,
   getForecastComparison,
+  getForecastMetrics,
 } from "./services/api";
 
 import {
@@ -43,7 +44,21 @@ function App() {
   const [dashboardError, setDashboardError] = useState("");
   const [forecastComparison, setForecastComparison] = useState([]);
   const [forecastError, setForecastError] = useState("");
+  const [forecastMetrics, setForecastMetrics] = useState(null);
   const [activePage, setActivePage] = useState("Overview");
+
+  useEffect(() => {
+    const fetchForecastMetrics = async () => {
+      try {
+        const data = await getForecastMetrics();
+        setForecastMetrics(data);
+      } catch (error) {
+        console.error("Failed to fetch forecast metrics:", error);
+      }
+    };
+
+    fetchForecastMetrics();
+  }, []);
 
   // Check backend connection
   useEffect(() => {
@@ -286,14 +301,41 @@ function App() {
           </div>
 
           <div className="mt-6">
-            <p className="text-sm text-slate-500">MAE</p>
-            <h3 className="text-xl font-semibold mt-2">63.28</h3>
+            <p>MAE</p>
+            <h2>
+              {forecastMetrics
+                ? forecastMetrics.mae.toFixed(2)
+                : "Loading..."}
+            </h2>
           </div>
 
           <div className="mt-6">
-            <p className="text-sm text-slate-500">RMSE</p>
-            <h3 className="text-xl font-semibold mt-2">215.19</h3>
+            <p>RMSE</p>
+            <h2>
+              {forecastMetrics
+                ? forecastMetrics.rmse.toFixed(2)
+                : "Loading..."}
+            </h2>
           </div>
+
+          <div className="mt-6">
+            <p>WAPE</p>
+            <h2>
+              {forecastMetrics
+                ? `${forecastMetrics.wape.toFixed(2)}%`
+                : "Loading..."}
+            </h2>
+          </div>
+      
+          <div className="mt-6">
+            <p>Forecast Accuracy (WAPE-based)</p>
+            <h2>
+              {forecastMetrics
+                ? `${forecastMetrics.forecast_accuracy.toFixed(2)}%`
+                : "Loading..."}
+            </h2>
+          </div>
+
         </div>
       </div>
 
