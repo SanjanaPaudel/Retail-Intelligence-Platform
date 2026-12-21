@@ -55,6 +55,42 @@ It includes an interactive dashboard where users can explore historical sales, c
 - Correlation analysis.
 - Date and time-series analysis.
 
+## Application Screenshots
+
+### Dashboard Overview
+
+![Dashboard Overview](screenshots/Dashboard%20Overview_1.png)
+
+![Dashboard Overview - Additional View](screenshots/Dashboard%20Overview_2.png)
+
+### Sales Forecasting
+
+![Sales Forecasting](screenshots/Sales%20Forecasting.png)
+
+### Model Insights
+
+![Model Insights](screenshots/Model%20Insights_1.png)
+
+![Model Insights - Additional View](screenshots/Model%20Insights_2.png)
+
+### Inventory Planning
+
+![Inventory Planning](screenshots/Inventory%20Planning.png)
+
+### Data Analysis
+
+![Data Analysis - Overview](screenshots/Data%20Analysis_1.png)
+
+![Data Analysis - Dataset Summary](screenshots/Data%20Analysis_2.png)
+
+![Data Analysis - Column Overview](screenshots/Data%20Analysis_3.png)
+
+![Data Analysis - Numerical Analysis](screenshots/Data%20Analysis_4.png)
+
+![Data Analysis - Categorical Analysis](screenshots/Data%20Analysis_5.png)
+
+![Data Analysis - Additional Insights](screenshots/Data%20Analysis_6.png)
+
 ## Machine Learning Models
 
 Three regression models were evaluated:
@@ -149,6 +185,20 @@ retail-intelligence-platform/
 │
 ├── notebooks/
 │   └── 01_data_understanding.ipynb
+│
+├── screenshots/
+│   ├── Dashboard Overview_1.png
+│   ├── Dashboard Overview_2.png
+│   ├── Sales Forecasting.png
+│   ├── Model Insights_1.png
+│   ├── Model Insights_2.png
+│   ├── Inventory Planning.png
+│   ├── Data Analysis_1.png
+│   ├── Data Analysis_2.png
+│   ├── Data Analysis_3.png
+│   ├── Data Analysis_4.png
+│   ├── Data Analysis_5.png
+│   └── Data Analysis_6.png
 │
 ├── src/
 │   ├── api/
