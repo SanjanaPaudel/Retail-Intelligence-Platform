@@ -302,3 +302,69 @@ def get_forecast_comparison():
     df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
 
     return df.to_dict(orient="records")
+
+
+@app.get("/forecast/metrics")
+def get_forecast_metrics():
+    from pathlib import Path
+
+    file_path = (
+        Path(__file__).resolve().parents[2]
+        / "models"
+        / "forecast_comparison.csv"
+    )
+
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Forecast comparison file not found."
+        )
+
+    df = pd.read_csv(file_path)
+
+    if df.empty:
+        raise HTTPException(
+            status_code=400,
+            detail="Forecast comparison data is empty."
+        )
+
+    actual = df["actual_sales"]
+    predicted = df["predicted_sales"]
+
+    errors = actual - predicted
+    absolute_errors = errors.abs()
+
+    mae = absolute_errors.mean()
+    rmse = (errors.pow(2).mean()) ** 0.5
+
+    total_actual = actual.sum()
+
+    wape = (
+        absolute_errors.sum() / total_actual * 100
+        if total_actual != 0
+        else None
+    )
+
+    non_zero_actual = actual != 0
+
+    mape = (
+        (
+            absolute_errors[non_zero_actual]
+            / actual[non_zero_actual].abs()
+        ).mean() * 100
+        if non_zero_actual.any()
+        else None
+    )
+
+    accuracy = 100 - wape if wape is not None else None
+
+    return {
+        "total_actual_sales": round(float(total_actual), 2),
+        "total_predicted_sales": round(float(predicted.sum()), 2),
+        "mae": round(float(mae), 2),
+        "rmse": round(float(rmse), 2),
+        "wape": round(float(wape), 2) if wape is not None else None,
+        "mape": round(float(mape), 2) if mape is not None else None,
+        "forecast_accuracy": round(float(accuracy), 2) if accuracy is not None else None,
+        "validation_records": int(len(df))
+    }
