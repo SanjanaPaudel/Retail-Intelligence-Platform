@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://retail-intelligence-platform-t5gc.onrender.com",
+  baseURL: import.meta.env.VITE_API_BASE_URL,
 });
 
 export const getHealth = async () => {

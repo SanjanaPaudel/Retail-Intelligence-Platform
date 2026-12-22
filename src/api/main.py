@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 import io
 import pandas as pd
+from functools import lru_cache
 
 from fastapi import UploadFile, File, HTTPException
 from src.api.schemas import (
@@ -285,8 +286,9 @@ async def analyze_uploaded_file(file: UploadFile = File(...)):
         await file.close()
 
 
-@app.get("/forecast/comparison")
-def get_forecast_comparison():
+
+@lru_cache(maxsize=1)
+def load_forecast_comparison():
     from pathlib import Path
 
     file_path = (
@@ -302,9 +304,29 @@ def get_forecast_comparison():
         )
 
     df = pd.read_csv(file_path)
-    df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
 
-    return df.to_dict(orient="records")
+    df["date"] = pd.to_datetime(df["date"])
+
+    # Aggregate sales across all stores and product families by date
+    daily_comparison = (
+        df.groupby("date", as_index=False)[
+            ["actual_sales", "predicted_sales"]
+        ]
+        .sum()
+        .sort_values("date")
+    )
+
+    daily_comparison["date"] = (
+        daily_comparison["date"].dt.strftime("%Y-%m-%d")
+    )
+
+    return daily_comparison.to_dict(orient="records")
+
+
+@app.get("/forecast/comparison")
+def get_forecast_comparison():
+    return load_forecast_comparison()
+
 
 
 @app.get("/forecast/metrics")

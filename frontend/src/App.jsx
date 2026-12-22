@@ -92,38 +92,22 @@ function App() {
     fetchDashboardData();
   }, []);
 
-  // Fetch and aggregate forecast comparison
-  useEffect(() => {
-    const fetchForecastComparison = async () => {
-      try {
-        const data = await getForecastComparison();
 
-        const dailyData = Object.values(
-          data.reduce((acc, item) => {
-            if (!acc[item.date]) {
-              acc[item.date] = {
-                date: item.date,
-                actual_sales: 0,
-                predicted_sales: 0,
-              };
-            }
+// Fetch daily forecast comparison
+useEffect(() => {
+  const fetchForecastComparison = async () => {
+    try {
+      const data = await getForecastComparison();
+      setForecastComparison(data);
+    } catch (error) {
+      console.error("Failed to load forecast comparison:", error);
+      setForecastError("Unable to load forecast comparison.");
+    }
+  };
 
-            acc[item.date].actual_sales += item.actual_sales;
-            acc[item.date].predicted_sales += item.predicted_sales;
+  fetchForecastComparison();
+}, []);
 
-            return acc;
-          }, {})
-        ).sort((a, b) => a.date.localeCompare(b.date));
-
-        setForecastComparison(dailyData);
-      } catch (error) {
-        console.error("Failed to load forecast comparison:", error);
-        setForecastError("Unable to load forecast comparison.");
-      }
-    };
-
-    fetchForecastComparison();
-  }, []);
 
   // Sidebar navigation
   const navigation = [
