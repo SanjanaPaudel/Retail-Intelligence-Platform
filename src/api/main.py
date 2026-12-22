@@ -48,6 +48,7 @@ def health():
 
 
 @app.get("/dashboard/overview")
+@lru_cache(maxsize=1)
 def dashboard_overview():
     # Calculate overall dataset statistics
     total_sales = float(train["sales"].sum())
@@ -330,6 +331,7 @@ def get_forecast_comparison():
 
 
 @app.get("/forecast/metrics")
+@lru_cache(maxsize=1)
 def get_forecast_metrics():
     from pathlib import Path
 
