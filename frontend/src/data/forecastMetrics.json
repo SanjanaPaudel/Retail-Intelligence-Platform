@@ -1,0 +1,10 @@
+﻿{
+    "total_actual_sales":  11444795.18,
+    "total_predicted_sales":  11981419.11,
+    "mae":  63.28,
+    "rmse":  215.19,
+    "wape":  13.79,
+    "mape":  40.58,
+    "forecast_accuracy":  86.21,
+    "validation_records":  24948
+}

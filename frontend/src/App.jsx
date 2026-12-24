@@ -1,9 +1,15 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
 import ForecastPage from "./ForecastPage";
 import InventoryPage from "./InventoryPage";
 import ModelInsightsPage from "./ModelInsightsPage";
 import DataAnalysisPage from "./DataAnalysisPage";
+
+// Static dashboard data
+import dashboardOverview from "./data/dashboardOverview.json";
+import forecastMetricsData from "./data/forecastMetrics.json";
+import forecastComparisonData from "./data/forecastComparison.json";
 
 import {
   LayoutDashboard,
@@ -19,13 +25,6 @@ import {
 } from "lucide-react";
 
 import {
-  getHealth,
-  getDashboardOverview,
-  getForecastComparison,
-  getForecastMetrics,
-} from "./services/api";
-
-import {
   ResponsiveContainer,
   AreaChart,
   Area,
@@ -38,76 +37,11 @@ import {
 } from "recharts";
 
 function App() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
-  const [dashboardData, setDashboardData] = useState(null);
-  const [dashboardLoading, setDashboardLoading] = useState(true);
-  const [dashboardError, setDashboardError] = useState("");
-  const [forecastComparison, setForecastComparison] = useState([]);
-  const [forecastError, setForecastError] = useState("");
-  const [forecastMetrics, setForecastMetrics] = useState(null);
   const [activePage, setActivePage] = useState("Overview");
 
-  useEffect(() => {
-    const fetchForecastMetrics = async () => {
-      try {
-        const data = await getForecastMetrics();
-        setForecastMetrics(data);
-      } catch (error) {
-        console.error("Failed to fetch forecast metrics:", error);
-      }
-    };
-
-    fetchForecastMetrics();
-  }, []);
-
-  // Check backend connection
-  useEffect(() => {
-    const checkBackend = async () => {
-      try {
-        const data = await getHealth();
-        setBackendStatus(data.status);
-      } catch (error) {
-        console.error("Backend connection failed:", error);
-        setBackendStatus("Disconnected");
-      }
-    };
-
-    checkBackend();
-  }, []);
-
-  // Fetch dashboard overview
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const data = await getDashboardOverview();
-        setDashboardData(data);
-      } catch (error) {
-        console.error("Failed to load dashboard data:", error);
-        setDashboardError("Unable to load dashboard data.");
-      } finally {
-        setDashboardLoading(false);
-      }
-    };
-
-    fetchDashboardData();
-  }, []);
-
-
-// Fetch daily forecast comparison
-useEffect(() => {
-  const fetchForecastComparison = async () => {
-    try {
-      const data = await getForecastComparison();
-      setForecastComparison(data);
-    } catch (error) {
-      console.error("Failed to load forecast comparison:", error);
-      setForecastError("Unable to load forecast comparison.");
-    }
-  };
-
-  fetchForecastComparison();
-}, []);
-
+  // Load dashboard data from local JSON files
+  const dashboardData = dashboardOverview;
+  const forecastComparison = forecastComparisonData.value;
 
   // Sidebar navigation
   const navigation = [
@@ -123,33 +57,29 @@ useEffect(() => {
   const metrics = [
     {
       title: "Total Sales",
-      value: dashboardLoading
-        ? "Loading..."
-        : dashboardData
-          ? dashboardData.total_sales.toLocaleString()
-          : "—",
+      value: dashboardData.total_sales.toLocaleString(),
       subtitle: "Total historical sales",
     },
     {
       title: "Forecasted Sales",
-      value: forecastComparison.length > 0
-        ? forecastComparison.reduce(
-            (sum, item) => sum + item.predicted_sales,
-            0
-          ).toLocaleString(undefined, {
-            maximumFractionDigits: 0,
-          })
-        : "—",
+      value: forecastComparison
+        .reduce(
+          (sum, item) => sum + item.predicted_sales,
+          0
+        )
+        .toLocaleString(undefined, {
+          maximumFractionDigits: 0,
+        }),
       subtitle: "Total predicted validation sales",
     },
     {
       title: "Active Stores",
-      value: dashboardData?.active_stores ?? "—",
+      value: dashboardData.active_stores,
       subtitle: "Stores in dataset",
     },
     {
       title: "Product Families",
-      value: dashboardData?.product_families ?? "—",
+      value: dashboardData.product_families,
       subtitle: "Product categories",
     },
   ];
@@ -214,62 +144,54 @@ useEffect(() => {
           </div>
 
           <div className="h-72 mt-6">
-            {dashboardError ? (
-              <p className="text-red-500 text-sm">
-                {dashboardError}
-              </p>
-            ) : dashboardLoading ? (
-              <p className="text-slate-400 text-sm text-center pt-20">
-                Loading sales data...
-              </p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dashboardData.daily_sales}>
-                  <defs>
-                    <linearGradient
-                      id="salesGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="5%"
-                        stopColor="#2563eb"
-                        stopOpacity={0.3}
-                      />
-                      <stop
-                        offset="95%"
-                        stopColor="#2563eb"
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={dashboardData.daily_sales}>
+                <defs>
+                  <linearGradient
+                    id="salesGradient"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor="#2563eb"
+                      stopOpacity={0.3}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="#2563eb"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
 
-                  <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid strokeDasharray="3 3" />
 
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={(date) => date.slice(5)}
-                    tick={{ fontSize: 11 }}
-                  />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={(date) => date.slice(5)}
+                  tick={{ fontSize: 11 }}
+                />
 
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
+                <YAxis tick={{ fontSize: 11 }} />
 
-                  <Area
-                    type="monotone"
-                    dataKey="sales"
-                    stroke="#2563eb"
-                    fill="url(#salesGradient)"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
+                <Tooltip />
+
+                <Area
+                  type="monotone"
+                  dataKey="sales"
+                  stroke="#2563eb"
+                  fill="url(#salesGradient)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
+        {/* Model Performance */}
         <div className="bg-white border border-slate-200 rounded-xl p-6">
           <h4 className="font-semibold">
             Model Performance
@@ -280,46 +202,46 @@ useEffect(() => {
           </p>
 
           <div className="mt-8">
-            <p className="text-sm text-slate-500">R² Score</p>
-            <h3 className="text-3xl font-bold mt-2">0.9694</h3>
+            <p className="text-sm text-slate-500">
+              R² Score
+            </p>
+
+            <h3 className="text-3xl font-bold mt-2">
+              0.9694
+            </h3>
           </div>
 
           <div className="mt-6">
             <p>MAE</p>
+
             <h2>
-              {forecastMetrics
-                ? forecastMetrics.mae.toFixed(2)
-                : "Loading..."}
+              {forecastMetricsData.mae.toFixed(2)}
             </h2>
           </div>
 
           <div className="mt-6">
             <p>RMSE</p>
+
             <h2>
-              {forecastMetrics
-                ? forecastMetrics.rmse.toFixed(2)
-                : "Loading..."}
+              {forecastMetricsData.rmse.toFixed(2)}
             </h2>
           </div>
 
           <div className="mt-6">
             <p>WAPE</p>
+
             <h2>
-              {forecastMetrics
-                ? `${forecastMetrics.wape.toFixed(2)}%`
-                : "Loading..."}
-            </h2>
-          </div>
-      
-          <div className="mt-6">
-            <p>Forecast Accuracy (WAPE-based)</p>
-            <h2>
-              {forecastMetrics
-                ? `${forecastMetrics.forecast_accuracy.toFixed(2)}%`
-                : "Loading..."}
+              {forecastMetricsData.wape.toFixed(2)}%
             </h2>
           </div>
 
+          <div className="mt-6">
+            <p>Forecast Accuracy (WAPE-based)</p>
+
+            <h2>
+              {forecastMetricsData.forecast_accuracy.toFixed(2)}%
+            </h2>
+          </div>
         </div>
       </div>
 
@@ -334,49 +256,39 @@ useEffect(() => {
         </p>
 
         <div className="h-80 mt-6">
-          {forecastError ? (
-            <p className="text-red-500 text-sm">
-              {forecastError}
-            </p>
-          ) : forecastComparison.length === 0 ? (
-            <p className="text-slate-400 text-center pt-20">
-              Loading forecast comparison...
-            </p>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={forecastComparison}>
-                <CartesianGrid strokeDasharray="3 3" />
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={forecastComparison}>
+              <CartesianGrid strokeDasharray="3 3" />
 
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={(date) => date.slice(5)}
-                  tick={{ fontSize: 11 }}
-                />
+              <XAxis
+                dataKey="date"
+                tickFormatter={(date) => date.slice(5)}
+                tick={{ fontSize: 11 }}
+              />
 
-                <YAxis tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
 
-                <Tooltip />
+              <Tooltip />
 
-                <Line
-                  type="monotone"
-                  dataKey="actual_sales"
-                  name="Actual Sales"
-                  stroke="#2563eb"
-                  dot={false}
-                  strokeWidth={2}
-                />
+              <Line
+                type="monotone"
+                dataKey="actual_sales"
+                name="Actual Sales"
+                stroke="#2563eb"
+                dot={false}
+                strokeWidth={2}
+              />
 
-                <Line
-                  type="monotone"
-                  dataKey="predicted_sales"
-                  name="Predicted Sales"
-                  stroke="#f59e0b"
-                  dot={false}
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
+              <Line
+                type="monotone"
+                dataKey="predicted_sales"
+                name="Predicted Sales"
+                stroke="#f59e0b"
+                dot={false}
+                strokeWidth={2}
+              />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </div>
     </>
@@ -435,11 +347,8 @@ useEffect(() => {
           </div>
 
           <div className="flex items-center gap-5">
-            <span className="text-sm text-slate-500">
-              Backend: {backendStatus}
-            </span>
-
             <Search className="text-slate-500" size={20} />
+
             <Bell className="text-slate-500" size={20} />
 
             <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
@@ -469,7 +378,10 @@ useEffect(() => {
 
           {activePage === "Settings" && (
             <div className="bg-white rounded-xl border border-slate-200 p-8">
-              <h3 className="text-xl font-bold">Settings</h3>
+              <h3 className="text-xl font-bold">
+                Settings
+              </h3>
+
               <p className="text-slate-500 mt-2">
                 Platform settings will be added here.
               </p>

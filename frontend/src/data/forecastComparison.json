@@ -1,0 +1,75 @@
+﻿{
+    "value":  [
+                  {
+                      "date":  "2017-08-02",
+                      "actual_sales":  964712.0160510001,
+                      "predicted_sales":  939200.2407088251
+                  },
+                  {
+                      "date":  "2017-08-03",
+                      "actual_sales":  728068.485132,
+                      "predicted_sales":  795307.4959056043
+                  },
+                  {
+                      "date":  "2017-08-04",
+                      "actual_sales":  827775.686128,
+                      "predicted_sales":  870468.5760036008
+                  },
+                  {
+                      "date":  "2017-08-05",
+                      "actual_sales":  965693.6504919999,
+                      "predicted_sales":  1075002.6341829
+                  },
+                  {
+                      "date":  "2017-08-06",
+                      "actual_sales":  1049559.164277,
+                      "predicted_sales":  1107784.0195679967
+                  },
+                  {
+                      "date":  "2017-08-07",
+                      "actual_sales":  797464.9638169999,
+                      "predicted_sales":  819398.605494819
+                  },
+                  {
+                      "date":  "2017-08-08",
+                      "actual_sales":  717766.3491055,
+                      "predicted_sales":  746681.7429288459
+                  },
+                  {
+                      "date":  "2017-08-09",
+                      "actual_sales":  734139.67401,
+                      "predicted_sales":  755945.9375999158
+                  },
+                  {
+                      "date":  "2017-08-10",
+                      "actual_sales":  651386.9119696999,
+                      "predicted_sales":  642913.1515788372
+                  },
+                  {
+                      "date":  "2017-08-11",
+                      "actual_sales":  826373.722022,
+                      "predicted_sales":  784413.3242528678
+                  },
+                  {
+                      "date":  "2017-08-12",
+                      "actual_sales":  792630.5350785,
+                      "predicted_sales":  943981.34304385
+                  },
+                  {
+                      "date":  "2017-08-13",
+                      "actual_sales":  865639.677471,
+                      "predicted_sales":  976869.458321465
+                  },
+                  {
+                      "date":  "2017-08-14",
+                      "actual_sales":  760922.4060808001,
+                      "predicted_sales":  761088.7800261471
+                  },
+                  {
+                      "date":  "2017-08-15",
+                      "actual_sales":  762661.935939,
+                      "predicted_sales":  762363.8038042571
+                  }
+              ],
+    "Count":  14
+}
